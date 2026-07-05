@@ -1,0 +1,83 @@
+/*
+
+||||||||||ATTENTION!|||||||||||||
+|||||||Press BOOT Button to toggle it on/off||||||||||
+
+*/
+#include <Servo.h>
+
+Servo myServo;
+
+const int SERVO_PIN = 29;
+
+const int CENTER = 80;
+
+// quieter than 20 and 160
+const int LEFT_POS = 0;
+const int RIGHT_POS = 160;
+
+bool running = false;
+bool wasPressed = false;
+
+int currentAngle = CENTER;
+int targetAngle = RIGHT_POS;
+
+unsigned long lastPauseTime = 0;
+const unsigned long pauseDelay = 700; // wait at each side
+
+void setup() {
+  myServo.attach(SERVO_PIN);
+  myServo.write(CENTER);
+  delay(500);
+}
+
+void loop() {
+  handleBootButton();
+
+  if (running) {
+    moveServoQuiet();
+  } else {
+    myServo.write(CENTER);
+    currentAngle = CENTER;
+    targetAngle = RIGHT_POS;
+  }
+}
+
+void handleBootButton() {
+  bool pressed = BOOTSEL;
+
+  if (pressed && !wasPressed) {
+    running = !running;
+    delay(200); // debounce
+  }
+
+  wasPressed = pressed;
+}
+
+void moveServoQuiet() {
+  // move toward target
+  if (currentAngle < targetAngle) {
+    currentAngle += 2;
+    if (currentAngle > targetAngle) currentAngle = targetAngle;
+    myServo.write(currentAngle);
+    delay(8);
+  } 
+  else if (currentAngle > targetAngle) {
+    currentAngle -= 2;
+    if (currentAngle < targetAngle) currentAngle = targetAngle;
+    myServo.write(currentAngle);
+    delay(8);
+  } 
+  else {
+    // reached target, pause before going other way
+    if (millis() - lastPauseTime >= pauseDelay) {
+      lastPauseTime = millis();
+
+      if (targetAngle == RIGHT_POS) {
+        targetAngle = LEFT_POS;
+      } else {
+        targetAngle = RIGHT_POS;
+      }
+    }
+  }
+}
